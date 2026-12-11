@@ -3,3 +3,7 @@ dist/
 src-tauri/target/
 src-tauri/gen/
 .DS_Store
+
+# Videos and other large media made for the project
+*.mp4
+*.mov
