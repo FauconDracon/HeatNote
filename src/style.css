@@ -92,6 +92,8 @@ body {
   cursor: grab;
   opacity: 0.35;
   touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
   background-image: radial-gradient(circle, var(--fg) 1.2px, transparent 1.4px);
   background-size: 6px 6px;
   background-position: 1px 0;
@@ -104,6 +106,10 @@ body {
 }
 .block-handle:hover {
   opacity: 0.8;
+}
+.block-dragging {
+  user-select: none;
+  -webkit-user-select: none;
 }
 .block-dragging,
 .block-dragging .block-handle {

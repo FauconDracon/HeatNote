@@ -40,7 +40,7 @@ export function blockDrag(modelField: StateField<Model>): Extension {
       handle: HTMLDivElement;
       marker: HTMLDivElement;
       hovered: Range | null = null;
-      drag: { block: Range; dest: number | null; pointerId: number } | null = null;
+      drag: { block: Range; dest: number | null } | null = null;
 
       constructor(readonly view: EditorView) {
         this.handle = document.createElement("div");
@@ -54,10 +54,9 @@ export function blockDrag(modelField: StateField<Model>): Extension {
 
         view.contentDOM.addEventListener("mousemove", this.onHover);
         view.scrollDOM.addEventListener("mouseleave", this.onLeave);
-        this.handle.addEventListener("pointerdown", this.onDown);
-        this.handle.addEventListener("pointermove", this.onMove);
-        this.handle.addEventListener("pointerup", this.onUp);
-        this.handle.addEventListener("pointercancel", this.cancel);
+        // Plain mouse events on the window: the most dependable way to drag in
+        // both the macOS web view and Chromium.
+        this.handle.addEventListener("mousedown", this.onDown);
         window.addEventListener("keydown", this.onKey, true);
       }
 
@@ -111,16 +110,20 @@ export function blockDrag(modelField: StateField<Model>): Extension {
         this.hide();
       };
 
-      onDown = (e: PointerEvent) => {
+      onDown = (e: MouseEvent) => {
         if (!this.hovered || e.button !== 0) return;
         e.preventDefault();
-        this.handle.setPointerCapture(e.pointerId);
-        this.drag = { block: this.hovered, dest: null, pointerId: e.pointerId };
+        e.stopPropagation();
+        this.drag = { block: this.hovered, dest: null };
+        window.addEventListener("mousemove", this.onMove, true);
+        window.addEventListener("mouseup", this.onUp, true);
+        window.addEventListener("blur", this.cancel);
         this.view.dom.classList.add("block-dragging");
       };
 
-      onMove = (e: PointerEvent) => {
+      onMove = (e: MouseEvent) => {
         if (!this.drag) return;
+        e.preventDefault();
         this.autoScroll(e.clientY);
         const { block } = this.drag;
         // Pick the gap between blocks that is nearest on screen. Rows count
@@ -192,7 +195,9 @@ export function blockDrag(modelField: StateField<Model>): Extension {
       };
 
       endDrag() {
-        if (this.drag && this.handle.hasPointerCapture(this.drag.pointerId)) this.handle.releasePointerCapture(this.drag.pointerId);
+        window.removeEventListener("mousemove", this.onMove, true);
+        window.removeEventListener("mouseup", this.onUp, true);
+        window.removeEventListener("blur", this.cancel);
         this.drag = null;
         this.marker.hidden = true;
         this.view.dom.classList.remove("block-dragging");
