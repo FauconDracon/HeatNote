@@ -1,7 +1,7 @@
 {
   "$schema": "../gen/schemas/desktop-schema.json",
   "identifier": "default",
-  "description": "Read and write notes in ~/Documents/heatnote, and read the old single note in app data.",
+  "description": "Read and write notes in ~/Documents/heatnote, read the old single note in app data, and export a note to a place the user picks.",
   "windows": ["main"],
   "permissions": [
     "core:default",
@@ -11,6 +11,7 @@
     "fs:allow-read-dir",
     "fs:allow-mkdir",
     "fs:allow-rename",
+    "dialog:allow-save",
     {
       "identifier": "fs:scope",
       "allow": [

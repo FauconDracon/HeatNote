@@ -143,3 +143,32 @@ export async function migrateOldNote(store: NoteStore): Promise<string | null> {
   await store.write("First note", doc);
   return "First note";
 }
+
+export type ExportKind = "md" | "txt";
+
+/**
+ * Save a copy of a note's text as Markdown or plain text, wherever the user
+ * picks. Only the text is written: heat and stone stay in the .heatnote file.
+ * Returns the saved path, or null if the user cancelled.
+ */
+export async function exportText(name: string, text: string, kind: ExportKind): Promise<string | null> {
+  const fileName = `${name}.${kind}`;
+  if (isTauri) {
+    const { save } = await import("@tauri-apps/plugin-dialog");
+    const fs = await import("@tauri-apps/plugin-fs");
+    const path = await save({
+      title: kind === "md" ? "Export as Markdown" : "Export as plain text",
+      defaultPath: fileName,
+      filters: [kind === "md" ? { name: "Markdown", extensions: ["md"] } : { name: "Plain text", extensions: ["txt"] }],
+    });
+    if (!path) return null;
+    await fs.writeTextFile(path, text);
+    return path;
+  }
+  // Browser: download the file.
+  const url = URL.createObjectURL(new Blob([text], { type: kind === "md" ? "text/markdown" : "text/plain" }));
+  const a = Object.assign(document.createElement("a"), { href: url, download: fileName });
+  a.click();
+  URL.revokeObjectURL(url);
+  return fileName;
+}

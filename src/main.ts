@@ -3,7 +3,7 @@ import { EditorView, keymap } from "@codemirror/view";
 import { defaultKeymap, history, historyKeymap } from "@codemirror/commands";
 import { heatExtension, setRangesInStone, setSelectionInStone } from "./heat-extension";
 import { emptyModel, heat, heatHue, totalLen, DEFAULT_SETTINGS, type Model, type Settings } from "./spans";
-import { migrateOldNote, openStore, toSaved, type NoteStore, type SavedDoc } from "./storage";
+import { exportText, migrateOldNote, openStore, toSaved, type ExportKind, type SavedDoc } from "./storage";
 import { blockDrag } from "./block-drag";
 import { checkName, entryFor, sortEntries, stoneAll, uniqueName, type NoteEntry } from "./library";
 
@@ -280,6 +280,19 @@ async function start() {
     renderLibrary();
   }
 
+  async function exportNote(name: string, kind: ExportKind) {
+    try {
+      if (current?.name === name) await saveNow();
+      const text = current?.name === name ? current.view.state.doc.toString() : (await store.read(name))?.text;
+      if (text == null) return;
+      const path = await exportText(name, text, kind);
+      if (path) flash(`Exported ${path.split("/").pop()}`);
+    } catch (e) {
+      console.error("export failed", e);
+      flash("Couldn't export");
+    }
+  }
+
   async function stoneNote(name: string) {
     if (current?.name === name) {
       const len = current.view.state.doc.length;
@@ -321,6 +334,8 @@ async function start() {
     if (action === "stone") void stoneNote(name);
     if (action === "rename") startRename(name);
     if (action === "delete") void deleteNote(name);
+    if (action === "export-md") void exportNote(name, "md");
+    if (action === "export-txt") void exportNote(name, "txt");
   });
   $("new-note").addEventListener("click", () => void newNote());
 
@@ -362,6 +377,9 @@ async function start() {
     if (mod && (e.key === "\\" || e.code === "Backslash")) {
       e.preventDefault();
       setLibraryOpen(!library.classList.contains("open"));
+    } else if (mod && e.shiftKey && e.key.toLowerCase() === "e") {
+      e.preventDefault();
+      if (current) void exportNote(current.name, "md");
     } else if (mod && e.key.toLowerCase() === "s") {
       e.preventDefault();
       if (current) current.dirty = true;
