@@ -1,7 +1,7 @@
 import { EditorState } from "@codemirror/state";
 import { EditorView, keymap } from "@codemirror/view";
 import { defaultKeymap, history, historyKeymap } from "@codemirror/commands";
-import { heatExtension, setSelectionInStone } from "./heat-extension";
+import { heatExtension, setRangesInStone, setSelectionInStone } from "./heat-extension";
 import { emptyModel, totalLen, DEFAULT_SETTINGS, type Model } from "./spans";
 import { load, save } from "./storage";
 
@@ -54,17 +54,33 @@ async function start() {
   view.focus();
 
   // Right-click menu with a single action.
+  // The selection is saved when the menu opens and that saved selection is what
+  // goes to stone. In the macOS web view a right-click (or Control-click) would
+  // otherwise move the caret before the menu is used, so it would act on nothing.
   const menu = document.getElementById("menu")!;
+  const isMac = /Mac/.test(navigator.platform);
+  let menuRanges: { from: number; to: number }[] = [];
+  view.dom.addEventListener(
+    "mousedown",
+    (e) => {
+      const secondary = e.button === 2 || (isMac && e.button === 0 && e.ctrlKey);
+      if (secondary && !view.state.selection.main.empty) e.preventDefault(); // keep the selection
+    },
+    true,
+  );
   view.dom.addEventListener("contextmenu", (e) => {
     e.preventDefault();
-    if (view.state.selection.main.empty) return;
+    menuRanges = view.state.selection.ranges.filter((r) => !r.empty).map((r) => ({ from: r.from, to: r.to }));
+    if (menuRanges.length === 0) return;
     menu.style.left = `${e.clientX}px`;
     menu.style.top = `${e.clientY}px`;
     menu.hidden = false;
   });
   menu.addEventListener("mousedown", (e) => e.preventDefault()); // keep the selection
   menu.addEventListener("click", (e) => {
-    if ((e.target as HTMLElement).dataset.action === "stone") setSelectionInStone(view);
+    const button = (e.target as HTMLElement).closest("button");
+    if (button?.dataset.action === "stone") setRangesInStone(view, menuRanges);
+    menuRanges = [];
     menu.hidden = true;
     view.focus();
   });

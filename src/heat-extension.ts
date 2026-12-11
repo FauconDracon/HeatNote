@@ -75,12 +75,15 @@ export function heatExtension(initial: Model, settings: Settings, now = () => Da
   return { extension: [field, decorations], field };
 }
 
-/** Command: set the current selection(s) in stone. */
-export function setSelectionInStone(view: EditorView): boolean {
-  const effects = view.state.selection.ranges
-    .filter((r) => !r.empty)
-    .map((r) => stoneEffect.of({ from: r.from, to: r.to }));
+/** Set the given ranges in stone. */
+export function setRangesInStone(view: EditorView, ranges: readonly { from: number; to: number }[]): boolean {
+  const effects = ranges.filter((r) => r.to > r.from).map((r) => stoneEffect.of({ from: r.from, to: r.to }));
   if (effects.length === 0) return false;
   view.dispatch({ effects });
   return true;
+}
+
+/** Command: set the current selection(s) in stone. */
+export function setSelectionInStone(view: EditorView): boolean {
+  return setRangesInStone(view, view.state.selection.ranges);
 }
