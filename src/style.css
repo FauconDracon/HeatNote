@@ -1,0 +1,74 @@
+:root {
+  color-scheme: light dark;
+  --bg: #fbfbf9;
+  --fg: #1d1d1f;
+  --heat-l: 38%;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #161616;
+    --fg: #e8e8e6;
+    --heat-l: 62%;
+  }
+}
+
+html,
+body {
+  margin: 0;
+  height: 100%;
+  background: var(--bg);
+  color: var(--fg);
+}
+
+#editor,
+#editor .cm-editor {
+  height: 100%;
+}
+.cm-editor {
+  background: var(--bg);
+  color: var(--fg);
+  font: 16px/1.6 ui-monospace, "SF Mono", Menlo, monospace;
+}
+.cm-editor.cm-focused {
+  outline: none;
+}
+.cm-scroller {
+  padding: 48px 0;
+}
+.cm-content {
+  max-width: 72ch;
+  margin: 0 auto;
+  padding: 0 24px;
+  caret-color: var(--fg);
+}
+.cm-cursor {
+  border-left-color: var(--fg) !important;
+}
+
+.heat {
+  color: hsl(var(--hue) 75% var(--heat-l));
+  transition: color 2s linear;
+}
+
+#menu {
+  position: fixed;
+  z-index: 10;
+  background: var(--bg);
+  border: 1px solid color-mix(in srgb, var(--fg) 20%, transparent);
+  border-radius: 6px;
+  box-shadow: 0 4px 16px rgb(0 0 0 / 0.15);
+  padding: 4px;
+}
+#menu button {
+  display: block;
+  border: 0;
+  background: none;
+  color: var(--fg);
+  font: 13px system-ui, sans-serif;
+  padding: 6px 12px;
+  border-radius: 4px;
+  cursor: pointer;
+}
+#menu button:hover {
+  background: color-mix(in srgb, var(--fg) 10%, transparent);
+}

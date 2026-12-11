@@ -1,0 +1,18 @@
+[package]
+name = "heatnote"
+version = "0.1.0"
+description = "Hyperminimal notes where text cools from green to red"
+edition = "2021"
+
+[lib]
+name = "heatnote_lib"
+crate-type = ["staticlib", "cdylib", "rlib"]
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+tauri = { version = "2", features = [] }
+tauri-plugin-fs = "2"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
