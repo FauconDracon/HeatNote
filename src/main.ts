@@ -4,6 +4,7 @@ import { defaultKeymap, history, historyKeymap } from "@codemirror/commands";
 import { heatExtension, setRangesInStone, setSelectionInStone } from "./heat-extension";
 import { emptyModel, totalLen, DEFAULT_SETTINGS, type Model } from "./spans";
 import { load, save } from "./storage";
+import { blockDrag } from "./block-drag";
 
 async function start() {
   const saved = await load();
@@ -45,6 +46,7 @@ async function start() {
         keymap.of([{ key: "Mod-Enter", run: setSelectionInStone }, ...defaultKeymap, ...historyKeymap]),
         EditorView.lineWrapping,
         heat.extension,
+        blockDrag(heat.field),
         EditorView.updateListener.of((u) => {
           if (u.startState.field(heat.field) !== u.state.field(heat.field)) scheduleSave(u.view);
         }),

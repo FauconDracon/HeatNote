@@ -1,7 +1,10 @@
 import { RangeSetBuilder, StateEffect, StateField, type Extension } from "@codemirror/state";
 import { Decoration, EditorView, ViewPlugin, type DecorationSet, type ViewUpdate } from "@codemirror/view";
+import { invertedEffects } from "@codemirror/commands";
 import {
   applyChanges,
+  moveRange,
+  movedStart,
   emptyModel,
   heat,
   heatHue,
@@ -12,6 +15,8 @@ import {
 } from "./spans";
 
 export const stoneEffect = StateEffect.define<{ from: number; to: number }>();
+/** Move [from, to) to dest (all in the document before the move). Sent with the matching text change. */
+export const moveEffect = StateEffect.define<{ from: number; to: number; dest: number }>();
 const tickEffect = StateEffect.define<null>();
 
 export function heatExtension(initial: Model, settings: Settings, now = () => Date.now()): {
@@ -21,7 +26,12 @@ export function heatExtension(initial: Model, settings: Settings, now = () => Da
   const field = StateField.define<Model>({
     create: () => initial,
     update(model, tr) {
-      if (tr.docChanged) {
+      const move = tr.effects.find((e) => e.is(moveEffect));
+      if (move) {
+        // A block move: the text change is the move itself, so nothing heats up.
+        const { from, to, dest } = move.value as { from: number; to: number; dest: number };
+        model = moveRange(model, from, to, dest);
+      } else if (tr.docChanged) {
         const changes: Change[] = [];
         tr.changes.iterChanges((fromA, toA, _fromB, _toB, inserted) => {
           changes.push({ fromA, toA, insertLen: inserted.length });
@@ -72,7 +82,19 @@ export function heatExtension(initial: Model, settings: Settings, now = () => Da
     { decorations: (v) => v.decorations },
   );
 
-  return { extension: [field, decorations], field };
+  // Undo and redo of a move are moves too, so the block keeps its color.
+  const undoMove = invertedEffects.of((tr) =>
+    tr.effects
+      .filter((e) => e.is(moveEffect))
+      .map((e) => {
+        const { from, to, dest } = e.value as { from: number; to: number; dest: number };
+        const len = to - from;
+        const start = movedStart(from, len, dest);
+        return moveEffect.of({ from: start, to: start + len, dest: dest <= from ? from + len : from });
+      }),
+  );
+
+  return { extension: [field, decorations, undoMove], field };
 }
 
 /** Set the given ranges in stone. */

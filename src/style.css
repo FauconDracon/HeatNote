@@ -32,10 +32,10 @@ body {
 .cm-editor.cm-focused {
   outline: none;
 }
-.cm-scroller {
+.cm-editor .cm-scroller {
   padding: 48px 0;
 }
-.cm-content {
+.cm-editor .cm-content {
   max-width: 72ch;
   margin: 0 auto;
   padding: 0 24px;
@@ -71,4 +71,42 @@ body {
 }
 #menu button:hover {
   background: color-mix(in srgb, var(--fg) 10%, transparent);
+}
+
+/* Moving blocks */
+.cm-scroller {
+  position: relative;
+}
+.block-active {
+  background: color-mix(in srgb, var(--fg) 7%, transparent);
+  border-radius: 3px;
+}
+.block-dragging .block-active {
+  background: color-mix(in srgb, var(--fg) 12%, transparent);
+}
+.block-handle {
+  position: absolute;
+  width: 14px;
+  height: 18px;
+  border-radius: 3px;
+  cursor: grab;
+  opacity: 0.35;
+  touch-action: none;
+  background-image: radial-gradient(circle, var(--fg) 1.2px, transparent 1.4px);
+  background-size: 6px 6px;
+  background-position: 1px 0;
+}
+.block-handle:hover {
+  opacity: 0.8;
+}
+.block-dragging,
+.block-dragging .block-handle {
+  cursor: grabbing;
+}
+.drop-marker {
+  position: absolute;
+  width: 2px;
+  background: var(--fg);
+  border-radius: 1px;
+  pointer-events: none;
 }

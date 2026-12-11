@@ -202,3 +202,36 @@ export function heatHue(h: number): number {
 export function totalLen(model: Model) {
   return model.spans.reduce((n, s) => n + s.len, 0);
 }
+
+/** A block is one span: a run of text with one color. Returns [from, to) of each block. */
+export function blocks(model: Model): { from: number; to: number; stone: boolean }[] {
+  const out: { from: number; to: number; stone: boolean }[] = [];
+  let pos = 0;
+  for (const s of model.spans) {
+    out.push({ from: pos, to: pos + s.len, stone: s.stone });
+    pos += s.len;
+  }
+  return out;
+}
+
+/** Where a block that starts at `from`, `len` long, ends up after moving it to `dest`. */
+export function movedStart(from: number, len: number, dest: number): number {
+  return dest <= from ? dest : dest - len;
+}
+
+/**
+ * Move the text in [from, to) to `dest` (old-document coordinates, outside the
+ * range). The moved text keeps its timestamps and stone state: moving a block
+ * does not heat it up.
+ */
+export function moveRange(model: Model, from: number, to: number, dest: number): Model {
+  if (to <= from || (dest >= from && dest <= to)) return model;
+  const spans = model.spans.map((s) => ({ ...s }));
+  const a = splitAt(spans, from);
+  const b = splitAt(spans, to);
+  const moved = spans.splice(a, b - a);
+  const at = splitAt(spans, movedStart(from, to - from, dest));
+  spans.splice(at, 0, ...moved);
+  clearMarks(spans);
+  return { ...model, spans: normalize(spans) };
+}

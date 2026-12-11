@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { applyChanges, emptyModel, heat, heatHue, setStone, totalLen, DEFAULT_SETTINGS, type Model } from "../src/spans";
+import { applyChanges, emptyModel, heat, heatHue, moveRange, movedStart, setStone, totalLen, DEFAULT_SETTINGS, type Model } from "../src/spans";
 
 const MIN = 60 * 1000;
 const ins = (at: number, n: number) => ({ fromA: at, toA: at, insertLen: n });
@@ -114,5 +114,58 @@ describe("heat", () => {
     expect(heat(0, day)).toBeCloseTo(0.5);
     expect(heatHue(heat(0, 0))).toBe(120);
     expect(heatHue(heat(0, 7 * day))).toBeLessThanOrEqual(1);
+  });
+});
+
+describe("moving blocks", () => {
+  const three = () => {
+    let m = emptyModel();
+    m = applyChanges(m, [ins(0, 4)], 0); // block A, t=0
+    m = applyChanges(m, [ins(4, 3)], 20 * MIN); // block B, t=20
+    m = applyChanges(m, [ins(7, 5)], 40 * MIN); // block C, t=40
+    return m;
+  };
+
+  it("moves a block later and keeps its age", () => {
+    const m = moveRange(three(), 0, 4, 7);
+    expect(shape(m)).toEqual([
+      [3, 20 * MIN, false],
+      [4, 0, false],
+      [5, 40 * MIN, false],
+    ]);
+  });
+
+  it("moves a block earlier", () => {
+    const m = moveRange(three(), 7, 12, 0);
+    expect(shape(m)).toEqual([
+      [5, 40 * MIN, false],
+      [4, 0, false],
+      [3, 20 * MIN, false],
+    ]);
+  });
+
+  it("keeps stone blocks stone", () => {
+    let m = setStone(three(), 4, 7);
+    m = moveRange(m, 4, 7, 12);
+    expect(shape(m)).toEqual([
+      [4, 0, false],
+      [5, 40 * MIN, false],
+      [3, 20 * MIN, true],
+    ]);
+  });
+
+  it("does nothing when dropped onto itself", () => {
+    const m = three();
+    expect(moveRange(m, 4, 7, 5)).toBe(m);
+    expect(moveRange(m, 4, 7, 7)).toBe(m);
+  });
+
+  it("moving back restores the original", () => {
+    const m = three();
+    const there = moveRange(m, 0, 4, 12);
+    const s = movedStart(0, 4, 12);
+    const back = moveRange(there, s, s + 4, 0);
+    expect(shape(back)).toEqual(shape(m));
+    expect(totalLen(back)).toBe(12);
   });
 });
