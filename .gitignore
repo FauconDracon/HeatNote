@@ -7,3 +7,4 @@ src-tauri/gen/
 # Videos and other large media made for the project
 *.mp4
 *.mov
+!docs/heatnote-demo.mp4

@@ -2,7 +2,9 @@
 
 **A notepad with a memory.**
 
-<p align="center"><img src="docs/demo.gif" width="300" alt="A heatnote page: fresh lines in green, older ones cooling to orange and red, settled ones in plain white"></p>
+<p align="center"><a href="docs/heatnote-demo.mp4"><img src="docs/demo.gif" width="300" alt="A heatnote page: fresh lines in green, older ones cooling to orange and red, settled ones in plain white"></a></p>
+
+<p align="center"><a href="docs/heatnote-demo.mp4"><b>▶ Watch the 28-second demo</b></a></p>
 
 Most note apps treat everything you've ever written as equally finished. A thought from five minutes ago and one from three weeks ago look exactly the same, so the good ideas you meant to come back to quietly disappear into the pile.
 
