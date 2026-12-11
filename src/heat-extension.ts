@@ -97,6 +97,11 @@ export function heatExtension(initial: Model, settings: Settings, now = () => Da
   return { extension: [field, decorations, undoMove], field };
 }
 
+/** Recolor now instead of waiting for the 30-second repaint. */
+export function repaint(view: EditorView) {
+  view.dispatch({ effects: tickEffect.of(null) });
+}
+
 /** Set the given ranges in stone. */
 export function setRangesInStone(view: EditorView, ranges: readonly { from: number; to: number }[]): boolean {
   const effects = ranges.filter((r) => r.to > r.from).map((r) => stoneEffect.of({ from: r.from, to: r.to }));

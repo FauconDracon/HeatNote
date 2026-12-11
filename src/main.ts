@@ -1,7 +1,8 @@
 import { EditorState } from "@codemirror/state";
 import { EditorView, keymap } from "@codemirror/view";
 import { defaultKeymap, history, historyKeymap } from "@codemirror/commands";
-import { heatExtension, setRangesInStone, setSelectionInStone } from "./heat-extension";
+import { heatExtension, repaint, setRangesInStone, setSelectionInStone } from "./heat-extension";
+import { getDemoTime, installDemoClock, isDemo, memoryStore, setDemoTime } from "./demo";
 import { emptyModel, heat, heatHue, totalLen, DEFAULT_SETTINGS, type Model, type Settings } from "./spans";
 import { exportText, migrateOldNote, openStore, toSaved, type ExportKind, type SavedDoc } from "./storage";
 import { blockDrag } from "./block-drag";
@@ -34,8 +35,9 @@ interface Open {
 }
 
 async function start() {
-  const store = await openStore();
-  await migrateOldNote(store);
+  if (isDemo) installDemoClock();
+  const store = isDemo ? memoryStore() : await openStore();
+  if (!isDemo) await migrateOldNote(store);
 
   const entries = new Map<string, NoteEntry & { settings: Settings }>();
   let current: Open | null = null;
@@ -134,7 +136,7 @@ async function start() {
     const saved = await store.read(name);
     current?.view.destroy();
     current = mountEditor(name, saved);
-    localStorage.setItem("heatnote:last", name);
+    if (!isDemo) localStorage.setItem("heatnote:last", name);
     document.title = name;
     renderLibrary();
     current.view.focus();
@@ -255,7 +257,7 @@ async function start() {
     if (current?.name === from) {
       current.name = to;
       document.title = to;
-      localStorage.setItem("heatnote:last", to);
+      if (!isDemo) localStorage.setItem("heatnote:last", to);
     }
   }
 
@@ -342,7 +344,7 @@ async function start() {
   function setLibraryOpen(open: boolean) {
     library.classList.toggle("open", open);
     document.body.classList.toggle("library-open", open);
-    localStorage.setItem("heatnote:library", open ? "open" : "closed");
+    if (!isDemo) localStorage.setItem("heatnote:library", open ? "open" : "closed");
   }
   $("toggle-library").addEventListener("click", () => setLibraryOpen(!library.classList.contains("open")));
 
@@ -398,13 +400,34 @@ async function start() {
 
   // ---------- Start ----------
 
-  setLibraryOpen(localStorage.getItem("heatnote:library") !== "closed");
+  if (isDemo) {
+    // Hooks for the video recorder. Only present with ?demo.
+    (window as unknown as { heatnoteDemo: unknown }).heatnoteDemo = {
+      setTime: (t: number) => {
+        setDemoTime(t);
+        if (current) repaint(current.view);
+        renderLibrary();
+      },
+      getTime: getDemoTime,
+      view: () => current?.view,
+      newNote: async (name: string, text = "") => {
+        await saveNow();
+        await store.write(name, toSaved(text, [], DEFAULT_SETTINGS));
+        entries.set(name, { ...entryFor(name, toSaved(text, [], DEFAULT_SETTINGS)), settings: DEFAULT_SETTINGS });
+        await openNote(name);
+      },
+      openNote,
+      save: saveNow,
+      setLibraryOpen,
+    };
+  }
+  setLibraryOpen(isDemo ? false : localStorage.getItem("heatnote:library") !== "closed");
   $("location").textContent = store.location;
   await scan();
-  const last = localStorage.getItem("heatnote:last");
+  const last = isDemo ? null : localStorage.getItem("heatnote:last");
   const first = last && entries.has(last) ? last : sortEntries([...entries.values()])[0]?.name;
   if (first) await openNote(first);
-  else await newNote();
+  else if (!isDemo) await newNote();
 }
 
 start();
