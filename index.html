@@ -7,8 +7,23 @@
     <link rel="stylesheet" href="/src/style.css" />
   </head>
   <body>
-    <div id="editor"></div>
-    <div id="menu" hidden><button data-action="stone">Set in stone</button></div>
+    <aside id="library">
+      <header>
+        <span>Notes</span>
+        <button id="new-note" title="New note (⌘N)" aria-label="New note">+</button>
+      </header>
+      <ul id="notes"></ul>
+      <footer id="location"></footer>
+    </aside>
+    <button id="toggle-library" title="Show or hide the library (⌘\)" aria-label="Show or hide the library"></button>
+    <main id="editor"></main>
+    <div id="status" role="status"></div>
+    <div id="menu" class="menu" hidden><button data-action="stone">Set in stone</button></div>
+    <div id="libmenu" class="menu" hidden>
+      <button data-action="stone">Set note in stone</button>
+      <button data-action="rename">Rename</button>
+      <button data-action="delete">Delete</button>
+    </div>
     <script type="module" src="/src/main.ts"></script>
   </body>
 </html>
