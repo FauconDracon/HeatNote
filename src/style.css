@@ -96,6 +96,12 @@ body {
   background-size: 6px 6px;
   background-position: 1px 0;
 }
+/* A bigger invisible area around the grip, so it is easy to catch. */
+.block-handle::before {
+  content: "";
+  position: absolute;
+  inset: -6px -3px -6px -8px;
+}
 .block-handle:hover {
   opacity: 0.8;
 }

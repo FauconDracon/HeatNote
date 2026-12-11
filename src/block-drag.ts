@@ -90,9 +90,11 @@ export function blockDrag(modelField: StateField<Model>): Extension {
         if (pos == null) return;
         const line = this.view.state.doc.lineAt(pos);
         const lineStart = this.view.coordsAtPos(line.from);
-        // In the left padding: keep the current block, so the mouse can reach the grip.
-        if (lineStart && e.clientX < lineStart.left - 2) return;
-        const block = this.blockAt(pos);
+        // In the left margin, keep the current block if it is on this line, so the
+        // mouse can travel to the grip; otherwise use the block that starts the line.
+        const inMargin = !!lineStart && e.clientX < lineStart.left - 2;
+        const keep = inMargin && this.hovered && this.hovered.from <= line.to && this.hovered.to > pos;
+        const block = keep ? this.hovered : this.blockAt(pos);
         if (!block) return this.hide();
         const at = this.view.coordsAtPos(pos, pos < line.to ? 1 : -1);
         if (!at) return;
@@ -120,14 +122,29 @@ export function blockDrag(modelField: StateField<Model>): Extension {
       onMove = (e: PointerEvent) => {
         if (!this.drag) return;
         this.autoScroll(e.clientY);
-        const pos = this.view.posAtCoords({ x: e.clientX, y: e.clientY }, false);
         const { block } = this.drag;
+        // Pick the gap between blocks that is nearest on screen. Rows count
+        // much more than columns, so the marker follows the line under the mouse.
+        const doc = this.view.state.doc;
         const edges = [0, ...blocks(this.view.state.field(modelField)).map((b) => b.to)];
-        let best = edges[0];
-        for (const p of edges) if (Math.abs(p - pos) < Math.abs(best - pos)) best = p;
-        const inside = best >= block.from && best <= block.to;
+        let best: number | null = null;
+        let bestAt: { left: number; top: number; bottom: number } | null = null;
+        let bestScore = Infinity;
+        for (const edge of edges) {
+          const lineStart = edge === doc.lineAt(edge).from;
+          const at = this.view.coordsAtPos(edge, lineStart ? 1 : -1);
+          if (!at) continue; // off screen
+          const dy = e.clientY < at.top ? at.top - e.clientY : e.clientY > at.bottom ? e.clientY - at.bottom : 0;
+          const score = dy * 4 + Math.abs(e.clientX - at.left);
+          if (score < bestScore) {
+            bestScore = score;
+            best = edge;
+            bestAt = at;
+          }
+        }
+        const inside = best == null || (best >= block.from && best <= block.to);
         this.drag.dest = inside ? null : best;
-        const at = inside ? null : this.view.coordsAtPos(best, best === 0 ? 1 : -1) ?? this.view.coordsAtPos(best, 1);
+        const at = inside ? null : bestAt;
         if (!at) {
           this.marker.hidden = true;
           return;
